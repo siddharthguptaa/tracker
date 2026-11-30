@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useAppState, commit } from "../storage/store";
 import { todayStr, isoOf, p2 } from "../domain/clock";
 import { todoCat, todoGoal, dueLabel } from "../domain/todos";
@@ -5,9 +6,9 @@ import { Header } from "./Header";
 import { TodoRow } from "./TodoRow";
 import { RemindBanner } from "./TodoSheets";
 import { useUi, setUi, openSheet, toast } from "./uiStore";
+import { useReorder } from "./useReorder";
 import * as O from "../domain/todoOps";
-import { bulkDone, bulkDelete, restoreTodos, clearDone, calendarMonth, shiftMonth, ordOf } from "../domain/todoOps";
-import { tagById } from "../domain/todoOps";
+import { bulkDone, bulkDelete, restoreTodos, clearDone, calendarMonth, shiftMonth, ordOf, tagById } from "../domain/todoOps";
 import type { Todo } from "../domain/types";
 
 function todoSort(manual: boolean) {
@@ -17,6 +18,8 @@ function todoSort(manual: boolean) {
 function Calendar({ sel }: { sel: boolean }) {
   const ui = useUi(), state = useAppState(), today = todayStr(), cm = ui.cm || today.slice(0, 7), selDay = ui.cday || today;
   const { y, m, start, dim, by } = calendarMonth(cm), mname = new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long" });
+  /** Moving a month selects its 1st day, as the classic app does, so the list below always matches the month on screen. */
+  const go = (d: number) => { const next = shiftMonth(cm, d); setUi({ cm: next, cday: next + "-01" }); };
   const cells = [];
   for (let i = 0; i < start; i++) cells.push(<span key={"e" + i} className="cd e" />);
   for (let d = 1; d <= dim; d++) {
@@ -26,7 +29,7 @@ function Calendar({ sel }: { sel: boolean }) {
   const L = state.todos.filter((t) => t.due === selDay).sort((a, b) => Number(a.done) - Number(b.done) || todoSort(false)(a, b));
   return (
     <>
-      <div className="calhead"><button className="x" aria-label="Previous month" onClick={() => setUi({ cm: shiftMonth(cm, -1) })}>‹</button><b>{new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</b><button className="x" aria-label="Next month" onClick={() => setUi({ cm: shiftMonth(cm, 1) })}>›</button><button className="btn small alt" onClick={() => setUi({ cm: null, cday: null })}>Today</button></div>
+      <div className="calhead"><button className="x" aria-label="Previous month" onClick={() => go(-1)}>‹</button><b>{new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</b><button className="x" aria-label="Next month" onClick={() => go(1)}>›</button><button className="btn small alt" onClick={() => setUi({ cm: null, cday: null })}>Today</button></div>
       <div className="calgrid">{["M", "T", "W", "T", "F", "S", "S"].map((x, i) => <span key={i} className="cw">{x}</span>)}{cells}</div>
       <div className="panel" style={{ marginTop: 12 }}><div className="row"><b>{dueLabel(selDay)}</b><button className="btn small" onClick={() => openSheet("todonew", selDay)}>＋ Add</button></div>
         {L.length ? L.map((t) => <TodoRow key={t.id} t={t} sel={sel} picked={!!ui.sel[t.id]} />) : <p className="note">Nothing on this day.</p>}</div>
@@ -34,8 +37,20 @@ function Calendar({ sel }: { sel: boolean }) {
   );
 }
 
+/** One card of to-dos. In "My order" its rows can be dragged into a new order; the arrow keys on a row's ⠿ handle do the same from the keyboard. */
+function TodoGroup({ g, showGoal, sel, picked, manual }: { g: { key: string; list: Todo[] }; showGoal: boolean; sel: boolean; picked: Record<string, boolean>; manual: boolean }) {
+  const box = useRef<HTMLDivElement>(null), drag = useReorder(box, manual);
+  const open = g.list.filter((t) => !t.done).map((t) => t.id);
+  return (
+    <div className="panel" ref={box}>
+      <div className="cat" style={{ marginBottom: 2 }}>{g.key} · {g.list.length}</div>
+      {g.list.map((t) => <TodoRow key={t.id} t={t} showGoal={showGoal} sel={sel} picked={!!picked[t.id]} manual={manual} drag={drag(t.id)} onUp={() => O.moveInOrder(open, t.id, -1)} onDown={() => O.moveInOrder(open, t.id, 1)} />)}
+    </div>
+  );
+}
+
 export function TodoTab() {
-  const state = useAppState(), ui = useUi(), today = todayStr(), f = ui.tf || "today", grp = state.settings.todoGroup || "category", manual = state.settings.todoSort === "manual", cal = ui.tview === "cal", sel = ui.selMode;
+  const state = useAppState(), ui = useUi(), today = todayStr(), f = ui.tf || "today", grp = state.settings.todoGroup || "category", manual = state.settings.todoSort === "manual", cal = ui.tview === "cal", sel = !!ui.selMode;
   const open = state.todos.filter((t) => !t.done), isInbox = (t: any) => !t.due && !t.someday;
   const cnt: Record<string, number> = { today: open.filter((t) => t.due && t.due <= today).length, upcoming: open.filter((t) => t.due && t.due > today).length, inbox: open.filter(isInbox).length, someday: open.filter((t) => t.someday && !t.due).length, all: open.length, done: state.todos.filter((t) => t.done).length };
   const overdue = open.filter((t) => t.due && t.due < today).length, doneToday = state.todos.filter((t) => t.done && t.doneAt && isoOf(t.doneAt) === today).length;
@@ -54,7 +69,6 @@ export function TodoTab() {
   const picked = Object.keys(ui.sel).filter((k) => ui.sel[k]), nSel = picked.length, canOrder = manual && grp !== "tag" && !sel;
   const set = (k: string, v: any) => { (state.settings as any)[k] = v; commit(); };
   const exit = () => setUi({ selMode: false, sel: {} });
-  const visible = items.filter((t) => !t.done).map((t) => t.id);
   const doDelete = () => { const gone = bulkDelete(picked); exit(); toast(`${gone.length} deleted`, { label: "Undo", fn: () => restoreTodos(gone) }); };
   return (
     <>
@@ -70,17 +84,15 @@ export function TodoTab() {
         <div style={{ display: "flex", gap: 8, flex: "none" }}>
           <button className={"ib" + (sel ? " on" : "")} aria-label="Select several" title="Select several" onClick={() => (sel ? exit() : setUi({ selMode: true, sel: {} }))}>☑</button>
           <button className="ib" aria-label="Statistics" title="Statistics" onClick={() => openSheet("tdstats")}>📊</button>
-          <button className="ib" aria-label="Templates" title="Templates" onClick={() => openSheet("tdtpl")}>📋</button>
-          <button className="ib" aria-label="To-do settings" title="To-do settings" onClick={() => openSheet("tdsettings")}>⚙</button></div></div>
+          <button className="ib" aria-label="Templates" title="Templates" onClick={() => openSheet("tdtpl")}>📋</button></div></div>
       {cal ? <Calendar sel={sel} /> : <>
         <div className="chips">{chips.map(([v, l]) => <button key={v} className={"chip" + (f === v ? " on" : "")} onClick={() => setUi({ tf: v })}>{l} · {cnt[v]}</button>)}</div>
         {state.tags.length ? <><div className="chips"><button className={"chip" + (!tagf ? " on" : "")} onClick={() => setUi({ tagf: null })}>All tags</button>{state.tags.map((t) => <button key={t.id} className={"chip" + (tagf === t.id ? " on" : "")} onClick={() => setUi({ tagf: t.id })}>{t.name}</button>)}</div>
           {tagf && tagById(tagf)?.note ? <p className="note">🏷 <b>{tagById(tagf)!.name}</b>: {tagById(tagf)!.note}</p> : null}</> : <div className="chips"><button className="chip" onClick={() => openSheet("tdsettings")}>🏷 Create tags in settings</button></div>}
         <details className="acc" style={{ marginTop: 2 }}><summary>View options</summary>
           <div className="seg" style={{ margin: "0 0 8px" }}>{([["category", "By category"], ["goal", "By goal"], ["tag", "By tag"]] as const).map(([v, l]) => <button key={v} className={grp === v ? "on" : ""} onClick={() => set("todoGroup", v)}>{l}</button>)}</div>
-          <div className="seg" style={{ margin: 0 }}><button className={!manual ? "on" : ""} onClick={() => set("todoSort", "due")}>Sort by date</button><button className={manual ? "on" : ""} onClick={() => set("todoSort", "manual")}>My order (▲▼)</button></div></details>
-        <div style={{ marginTop: 12 }}>{groups.length ? <div className="grid">{groups.map((g) => <div key={g.key} className="panel"><div className="cat" style={{ marginBottom: 2 }}>{g.key} · {g.list.length}</div>
-          {g.list.map((t) => <TodoRow key={t.id} t={t} showGoal={grp !== "goal"} sel={sel} picked={!!ui.sel[t.id]} manual={canOrder} onUp={() => O.moveInOrder(visible, t.id, -1)} onDown={() => O.moveInOrder(visible, t.id, 1)} />)}</div>)}</div> : <div className="empty" style={{ whiteSpace: "pre-line" }}>{empty}</div>}</div>
+          <div className="seg" style={{ margin: 0 }}><button className={!manual ? "on" : ""} onClick={() => set("todoSort", "due")}>Sort by date</button><button className={manual ? "on" : ""} onClick={() => set("todoSort", "manual")}>My order (drag ⠿)</button></div></details>
+        <div style={{ marginTop: 12 }}>{groups.length ? <div className="grid">{groups.map((g) => <TodoGroup key={g.key} g={g} showGoal={grp !== "goal"} sel={sel} picked={ui.sel} manual={canOrder} />)}</div> : <div className="empty" style={{ whiteSpace: "pre-line" }}>{empty}</div>}</div>
         {f === "done" && cnt.done ? <button className="list-btn" style={{ marginTop: 12 }} onClick={() => { const gone = clearDone(); toast(`${gone.length} cleared`, { label: "Undo", fn: () => restoreTodos(gone) }); }}><span>Clear {cnt.done} completed to-do{cnt.done > 1 ? "s" : ""}<small>You can undo right after</small></span>›</button> : null}
       </>}
       {sel ? <div className="selbar"><b>{nSel} selected</b>

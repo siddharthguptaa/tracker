@@ -43,7 +43,7 @@ export function NewTodoSheet({ day }: { day?: string | null }) {
       <input id="tn_text" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(false); }} placeholder="e.g. call bank tomorrow 5pm" aria-label="To-do" autoFocus autoComplete="off" />
       {pv ? <p className="note" id="tn_preview">Understood: {pv}</p> : <p className="note">Dates like “tomorrow”, “fri” or “every monday”, “30m” and “#tag” are understood.</p>}
       <TodoForm v={v} set={set} id="tn" />
-      <div className="btns" style={{ marginTop: 14 }}><button className="btn alt" onClick={close}>Cancel</button><button className="btn alt" onClick={() => save(true)}>Add &amp; add another</button><button className="btn" onClick={() => save(false)}>Add</button></div>
+      <div className="btns" style={{ marginTop: 14 }}><button className="btn alt" onClick={close}>Cancel</button><button className="btn alt" onClick={() => save(true)}>Add &amp; add another</button><button className="btn" onClick={() => save(false)}>Add to-do</button></div>
     </Sheet>
   );
 }
@@ -59,7 +59,7 @@ export function EditTodoSheet({ id }: { id: string }) {
       <h1>Edit to-do</h1>
       <input id="te_text" value={text} onChange={(e) => setText(e.target.value)} aria-label="To-do" />
       <TodoForm v={v} set={set} id="te" />
-      <button className="btn alt" style={{ marginTop: 10 }} onClick={() => openSheet("tdmove", [t.id])}>Snooze or reschedule…</button>
+      <button className="btn alt" style={{ marginTop: 10 }} onClick={() => openSheet("tdmove", [t.id])}>⏰ Snooze or reschedule…</button>
       <div className="btns" style={{ marginTop: 10 }}><button className="btn danger" onClick={() => { const b = deleteTodo(t); close(); toast("To-do deleted", { label: "Undo", fn: () => undoTo(b) }); play("warn"); }}>Delete</button><button className="btn alt" onClick={close}>Cancel</button><button className="btn" onClick={save}>Save</button></div>
     </Sheet>
   );
@@ -181,7 +181,7 @@ export function TodoSettingsSheet() {
       <h2>Tags</h2><TagsManager />
       <h2>Excel &amp; CSV</h2>
       <button className="list-btn" onClick={() => writeWorkbook(`todos-${todayStr()}`, [{ name: "To-do", rows: [CSV.TD_COLS, ...CSV.exportRows()] }, { name: "Tags", rows: [["Tag", "Colour", "Note"], ...s.tags.map((t: any) => [t.name, t.color, t.note || ""])] }], [CSV.TD_COLS, ...CSV.exportRows()], () => toast(`${s.todos.length} to-do${s.todos.length === 1 ? "" : "s"} exported`))}><span>Export to-dos (.xlsx)<small>Two sheets: To-do and Tags. Opens in Excel, Sheets, Notion and most tools.</small></span>›</button>
-      <button className="list-btn" onClick={() => { saveText(`todos-${todayStr()}.csv`, CSV.csvText(CSV.exportRows())); toast(`${s.todos.length} to-do${s.todos.length === 1 ? "" : "s"} exported`); }}><span>Export to-dos (.csv)<small>Plain text, opens in Excel, Sheets, Notion and most tools</small></span>›</button>
+      <button className="list-btn" onClick={() => { saveText(`todos-${todayStr()}.csv`, CSV.csvText(CSV.exportRows())); toast(`${s.todos.length} to-do${s.todos.length === 1 ? "" : "s"} exported`); }}><span>Export to-dos (.csv)<small>Plain text, opens anywhere</small></span>›</button>
       <button className="list-btn" onClick={() => file.current?.click()}><span>Import to-dos (.xlsx or .csv)<small>Add or update from a file. Nothing is deleted.</small></span>›</button>
       <button className="list-btn" onClick={() => { saveText("todos-template.csv", CSV.csvText(CSV.exampleRows())); toast("Template downloaded"); }}><span>Download a blank template<small>Shows the columns other systems should use</small></span>›</button>
       <input ref={file} type="file" accept=".csv,.xlsx,.xls,text/csv" hidden aria-label="Import to-dos file" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />

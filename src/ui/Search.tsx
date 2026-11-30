@@ -28,6 +28,7 @@ export function SearchSheet() {
         <Sec title="🔐 Vault" n={r.vault.length} shown={6}>{r.vault.slice(0, 6).map((v) => <Row key={v.id} title={v.title || "Untitled"} sub={v.type} onClick={() => go({ tab: "vault", page: null })} />)}</Sec>
         {none ? <p className="note">Nothing found for “{q.trim()}”.</p> : null}
       </div>
+      <div className="btns" style={{ marginTop: 12 }}><button className="btn alt" onClick={() => setUi({ sheet: null, sheetArg: null })}>Close</button></div>
     </Sheet>
   );
 }

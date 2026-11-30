@@ -1,7 +1,15 @@
 import { getState } from "../domain/ctx";
 import { commit } from "../storage/store";
-import { vlog, vIsSecret, vLabel } from "../domain/vault";
-import { toast } from "./uiStore";
+import { vlog, vIsSecret, vLabel, vById } from "../domain/vault";
+import { toast, openSheet } from "./uiStore";
+
+/** Open an existing item from a list or from Health. Like the classic app, opening it is recorded in its Activity as
+ *  "Opened" (items in the trash are not). */
+export function openVault(id: string) {
+  const it = vById(id); if (!it) return;
+  if (!it.trashed) { vlog(it, "Opened"); commit(); }
+  openSheet("vdetail", id);
+}
 import { vGetVal } from "../domain/vault";
 
 /** Copy a field to the clipboard; secrets are wiped from the clipboard after the user's chosen delay (default 30 s). */

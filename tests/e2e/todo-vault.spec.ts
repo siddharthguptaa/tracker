@@ -21,7 +21,7 @@ test.describe("to-do", () => {
     const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("#fab");
     await page.fill("#tn_text", "Pay electricity bill tomorrow 6pm every month 30m"); await expect(page.locator("#tn_preview")).toContainText("Understood");
     await page.click(".sheet button:has-text('Add & add another')"); await expect(page.locator("#tn_text")).toHaveValue("");
-    await page.fill("#tn_text", "Second one"); await page.click(".sheet .btns button:text-is('Add')"); await expect(page.locator(".sheet")).toHaveCount(0);
+    await page.fill("#tn_text", "Second one"); await page.click(".sheet .btns button:text-is('Add to-do')"); await expect(page.locator(".sheet")).toHaveCount(0);
     await page.click("button:has-text('All open')"); await expect(page.getByRole("button", { name: "Pay electricity bill Tomorrow" })).toBeVisible(); await expect(page.locator(".trw .ttx", { hasText: "Second one" })).toBeVisible(); await ctx.close();
   });
   test("custom repeat, reminder, subtasks and notes are saved", async ({ browser }) => {
@@ -29,14 +29,14 @@ test.describe("to-do", () => {
     await page.fill("#tn_text", "Water plants"); await openAll(page);
     await page.selectOption("#tn_rep", "custom"); await page.fill("#tn_repn", "3"); await page.selectOption("#tn_repu", "day"); await page.selectOption("#tn_rem", "10");
     await page.click(".sheet button:has-text('Add subtask')"); await page.fill(".tsrow input[type=text]", "Fern"); await page.fill("#tn_notes", "Use rainwater");
-    await page.click(".sheet .btns button:text-is('Add')"); await page.click("button:has-text('All open')");
+    await page.click(".sheet .btns button:text-is('Add to-do')"); await page.click("button:has-text('All open')");
     const row = page.locator(".trw", { hasText: "Water plants" }); await expect(row).toContainText("every 3 days"); await expect(row).toContainText("0/1"); await expect(row).toContainText("🔔");
     await row.locator(".ttx").click(); await expect(page.locator("#te_notes")).toHaveValue("Use rainwater"); await expect(page.locator("#te_rep")).toHaveValue("custom"); await expect(page.locator("#te_repn")).toHaveValue("3"); await ctx.close();
   });
   test("calendar: pick a day, add to it, change month", async ({ browser }) => {
     const { ctx, page, errors } = await seeded(browser); await openTab(page, "To-do"); await page.click(".seg button:has-text('Calendar')");
     await expect(page.locator(".calgrid")).toBeVisible(); await page.locator(".cd:not(.e)").nth(14).click(); await page.click("button:has-text('＋ Add')");
-    await page.fill("#tn_text", "Calendar item"); await page.click(".sheet .btns button:text-is('Add')"); await expect(page.locator(".panel .trw .ttx", { hasText: "Calendar item" })).toBeVisible();
+    await page.fill("#tn_text", "Calendar item"); await page.click(".sheet .btns button:text-is('Add to-do')"); await expect(page.locator(".panel .trw .ttx", { hasText: "Calendar item" })).toBeVisible();
     const m = await page.locator(".calhead b").innerText(); await page.click("button[aria-label='Next month']"); expect(await page.locator(".calhead b").innerText()).not.toBe(m);
     await page.click(".calhead button:has-text('Today')"); expect(await page.locator(".calhead b").innerText()).toBe(m); expect(errors).toEqual([]); await ctx.close();
   });
@@ -56,12 +56,12 @@ test.describe("to-do", () => {
   });
   test("tags: create, tag a to-do, filter by it, delete", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); page.on("dialog", (d: any) => { throw new Error("browser dialog used"); }); await openTab(page, "To-do");
-    await page.click("button[aria-label='To-do settings']"); await page.click(".sheet summary:has-text('New tag')"); await page.fill("input[aria-label='New tag name']", "Errands"); await page.click(".sheet button:has-text('Add tag')");
+    await page.click("button[aria-label='Settings']"); await page.click(".sheet summary:has-text('New tag')"); await page.fill("input[aria-label='New tag name']", "Errands"); await page.click(".sheet button:has-text('Add tag')");
     await page.fill("input[aria-label='New tag name']", "errands"); await page.click(".sheet button:has-text('Add tag')"); await expect(page.locator(".toast, #toast")).toContainText("already exists");
     await page.click(".sheet button:has-text('Close')"); await page.click("button:has-text('All open')");
     await page.locator(".trw .ttx").first().click(); await openAll(page); await page.click(".tagchk:has-text('Errands')"); await page.click(".sheet button:has-text('Save')");
     await page.click(".chips button:text-is('Errands')"); expect(await page.locator(".trw").count()).toBe(1);
-    await page.click("button[aria-label='To-do settings']"); await page.click(".sheet .tgd:has-text('Errands') summary"); await page.click(".sheet .tgd:has-text('Errands') button:has-text('Delete tag')"); await page.click(".askov .btn:not(.alt)"); await page.click(".sheet button:has-text('Close')");
+    await page.click("button[aria-label='Settings']"); await page.click(".sheet .tgd:has-text('Errands') summary"); await page.click(".sheet .tgd:has-text('Errands') button:has-text('Delete tag')"); await page.click(".askov .btn:not(.alt)"); await page.click(".sheet button:has-text('Close')");
     await expect(page.locator(".chips button:text-is('Errands')")).toHaveCount(0); await ctx.close();
   });
   test("templates: create from text, use it, subtasks appear", async ({ browser }) => {
@@ -77,7 +77,7 @@ test.describe("to-do", () => {
   test("view options: group by tag / goal, manual order moves a row", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("button:has-text('All open')"); await page.click("summary:has-text('View options')");
     await page.click(".seg button:has-text('By goal')"); await expect(page.locator(".cat").first()).toBeVisible(); await page.click(".seg button:has-text('By category')");
-    await page.click(".seg button:has-text('My order')"); const names = await page.locator(".trw .ttx").allInnerTexts(); await page.locator("button[aria-label='Move down']").first().click();
+    await page.click(".seg button:has-text('My order')"); const names = await page.locator(".trw .ttx").allInnerTexts(); await page.locator(".trw .grip").first().focus(); await page.keyboard.press("ArrowDown"); await page.waitForTimeout(200);
     const after = await page.locator(".trw .ttx").allInnerTexts(); expect(after.join("|")).not.toBe(names.join("|")); await page.click(".seg button:has-text('Sort by date')"); await ctx.close();
   });
   test("a reminder that is due raises a banner on Home", async ({ browser }) => {
@@ -102,14 +102,14 @@ test.describe("quick add and CSV", () => {
     expect(errors).toEqual([]); await ctx.close();
   });
   test("CSV: export downloads a file; importing a file previews then applies", async ({ browser }) => {
-    const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("button[aria-label='To-do settings']");
+    const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("button[aria-label='Settings']");
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".sheet button:has-text('Export to-dos (.csv)')")]); expect(dl.suggestedFilename()).toContain("todos-"); expect(dl.suggestedFilename().endsWith(".csv")).toBe(true);
     await page.setInputFiles("input[aria-label='Import to-dos file']", { name: "in.csv", mimeType: "text/csv", buffer: Buffer.from("To-do,Due date\nCsv imported thing,2031-01-02\n") });
     await expect(page.locator(".sheet h1")).toHaveText("Import to-dos"); await expect(page.locator(".sheet")).toContainText("Csv imported thing"); await page.click(".sheet button:has-text('Apply 1 change')");
     await expect(page.locator("#toast")).toContainText("1 added"); await page.click(".sheet button:has-text('Close')"); await page.click("button:has-text('Upcoming')"); await expect(page.locator(".trw", { hasText: "Csv imported thing" })).toHaveCount(1); await ctx.close();
   });
   test("importing an .xlsx offline explains the reader needs internet", async ({ browser }) => {
-    const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("button[aria-label='To-do settings']");
+    const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); await page.click("button[aria-label='Settings']");
     await ctx.setOffline(true); await page.setInputFiles("input[aria-label='Import to-dos file']", { name: "a.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("x") }); await expect(page.locator("#toast")).toContainText("Excel"); await ctx.close();
   });
 });
@@ -134,7 +134,8 @@ test.describe("vault", () => {
   });
   test("generator, health, emergency and settings open and close without errors", async ({ browser }) => {
     const { ctx, page, errors } = await seeded(browser); await openTab(page, "Vault");
-    for (const label of ["Generator", "Health", "Emergency", "Folders"]) { await page.click(`#app button:has-text('${label}')`); await expect(page.locator(".sheet")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator(".sheet")).toHaveCount(0); }
+    for (const label of ["Generator", "Health", "Emergency"]) { await page.click(`#app button:has-text('${label}')`); await expect(page.locator(".sheet")).toBeVisible(); await page.keyboard.press("Escape"); await expect(page.locator(".sheet")).toHaveCount(0); }
+    await page.click("button[aria-label='Settings']"); await expect(page.locator(".sheet h1")).toHaveText("Vault settings"); await page.keyboard.press("Escape"); await expect(page.locator(".sheet")).toHaveCount(0);
     expect(errors).toEqual([]); await ctx.close();
   });
   test("search and filter chips narrow the list", async ({ browser }) => {

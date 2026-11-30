@@ -22,6 +22,12 @@ export function restoreNav(): any | null {
 }
 let navT: any; const queueNav = () => { clearTimeout(navT); navT = setTimeout(saveNav, 250); };
 
+/** Back from the app Settings screen returns to the tab it was opened from (classic: prevTab). */
+export function leaveSettings(): void {
+  const u = getUi();
+  setUi({ tab: u.prevTab && u.prevTab !== "settings" ? u.prevTab : "home" });
+}
+
 /** Close the top-most thing first. Returns true when something was closed. */
 export function handleBack(): boolean {
   const u = getUi();
@@ -29,6 +35,7 @@ export function handleBack(): boolean {
   if (u.sheet || document.getElementById("ov")) { setUi({ sheet: null, sheetArg: null, importItems: [], prefill: null }); return true; }
   if (u.tab === "money") { try { const a = tallyApi(); if (a && a.back && a.back()) return true; } catch { /* not ready */ } }
   if (u.page) { setUi({ page: null, editLog: null, editMs: null }); return true; }
+  if (u.tab === "settings") { leaveSettings(); return true; }
   if (u.tab !== "home") { setUi({ tab: "home" }); window.scrollTo(0, 0); return true; }
   return false;
 }
@@ -43,6 +50,9 @@ export function initBackGuard(): void {
     toast("Press back again to exit");
   });
   window.addEventListener("pageshow", (e: any) => { if (e.persisted) w.__armBack(); });
+  // Arm at launch too, not only after the first tap: a screen restored at launch (last tab, a detail page) or a
+  // home-screen shortcut that opens a sheet must already answer Back before the user has tapped anything.
+  w.__armBack();
 }
 
 /* ---- update check: compare the app bundle this page loaded with the bundle the live index.html points to ---- */

@@ -6,7 +6,7 @@ import { todayStr } from "../domain/clock";
 import { current, pct, pctText, expected, paceInfo, timeLeft, habitStats, isFocus, forecast, sortedLogs } from "../domain/goals";
 import { goalOutlook } from "../domain/outlook";
 import { undoTo, toggleHabitDay, deleteGoal } from "../domain/actions";
-import { toggleTodo } from "../domain/actions";
+import { TodoRow } from "./TodoRow";
 import * as G from "../domain/goalOps";
 import { Header } from "./Header";
 import { setUi, openSheet, toast, useUi } from "./uiStore";
@@ -86,7 +86,7 @@ function HabitPanel({ g }: { g: Goal }) {
 function GoalTodos({ g }: { g: Goal }) {
   const open = getState().todos.filter((t) => t.goalId === g.id && !t.done), [tx, setTx] = useState(""), [due, setDue] = useState("");
   return <Acc id="todo" title="☑ To-dos" sub={`${open.length} open`}>
-    {open.length ? open.map((t) => <div key={t.id} className="vrow"><label style={{ display: "flex", gap: 8, alignItems: "center", margin: 0, minWidth: 0 }}><input type="checkbox" checked={false} onChange={() => toggleTodo(t)} aria-label={"Done: " + t.text} /><span>{t.text}</span></label><small>{t.due ? fmtDate(t.due) : ""}</small></div>) : <p className="note">No open to-dos for this goal.</p>}
+    {open.length ? open.map((t) => <TodoRow key={t.id} t={t} showGoal={false} />) : <p className="note">No open to-dos for this goal.</p>}
     <div className="g2" style={{ marginTop: 8 }}><div><label htmlFor="gt_text">New to-do</label><input id="gt_text" type="text" placeholder="e.g. Compare SIP plans" value={tx} onChange={(e) => setTx(e.target.value)} /></div><div><label htmlFor="gt_due">Due (optional)</label><input id="gt_due" type="date" value={due} onChange={(e) => setDue(e.target.value)} /></div></div>
     <button className="btn" onClick={() => { const e = G.addGoalTodo(g, tx, due); if (e) return toast(e); setTx(""); setDue(""); toast("To-do added"); }}>Add to-do</button></Acc>;
 }

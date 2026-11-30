@@ -34,16 +34,16 @@ test.describe("responsive: nothing overlaps, nothing scrolls sideways", () => {
 test.describe("to-dos", () => {
   test("add by natural language, complete, delete and undo", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); await openTab(page, "To-do");
-    await page.click("#fab"); await page.fill("#tn_text", "buy qa-milk tomorrow"); await page.click('.sheet .btns button:text-is("Add")');
+    await page.click("#fab"); await page.fill("#tn_text", "buy qa-milk tomorrow"); await page.click('.sheet .btns button:text-is("Add to-do")');
     await page.click('.chip:has-text("Upcoming")'); await expect(page.locator(".trw:has-text('qa-milk')")).toHaveCount(1);
     await page.locator(".trw:has-text('qa-milk') .chk").click(); await page.click('.chip:has-text("Done")');
     await expect(page.locator(".trw.dn:has-text('qa-milk')")).toHaveCount(1);
-    await page.locator(".trw:has-text('qa-milk') .x").click(); await expect(page.locator(".trw:has-text('qa-milk')")).toHaveCount(0);
+    await page.locator(".trw:has-text('qa-milk') .ttx").click(); await page.click('.sheet button:text-is("Delete")'); await expect(page.locator(".trw:has-text('qa-milk')")).toHaveCount(0);
     await page.click('#toast button:has-text("Undo")'); await expect(page.locator(".trw:has-text('qa-milk')")).toHaveCount(1); await ctx.close();
   });
   test("empty input is rejected, nothing added", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); await openTab(page, "To-do"); const n = await page.locator(".trw").count();
-    await page.click("#fab"); await page.click('.sheet .btns button:text-is("Add")'); await expect(page.locator("#toast")).toContainText("Type what needs doing"); await page.keyboard.press("Escape");
+    await page.click("#fab"); await page.click('.sheet .btns button:text-is("Add to-do")'); await expect(page.locator("#toast")).toContainText("Type what needs doing"); await page.keyboard.press("Escape");
     expect(await page.locator(".trw").count()).toBe(n); await ctx.close();
   });
 });
@@ -104,7 +104,7 @@ test.describe("search, theme, hide, backup", () => {
   });
   test("backup downloads four files in the original format", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); const names: string[] = []; page.on("download", (d) => names.push(d.suggestedFilename()));
-    await page.click('.dcard:has-text("Back up everything")'); await page.click('.sheet button:has-text("Back up everything now")'); await page.waitForTimeout(2600);
+    await page.click('.dcard:has-text("Back up everything")'); await page.waitForTimeout(2600);
     expect(names.sort().map((n) => n.replace(/\d{4}-\d{2}-\d{2}/, "DATE"))).toEqual(["tracker-goals-DATE.json", "tracker-money-DATE.json", "tracker-todos-DATE.json", "tracker-vault-DATE.json"]); await ctx.close();
   });
 });
@@ -113,7 +113,7 @@ test.describe("compatibility with the classic app's data", () => {
   test("keeps fields it does not know about, and keeps the same storage key", async ({ browser }) => {
     const { ctx, page } = await seeded(browser);
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("goal-tracker.v1")!); s.futureThing = { a: 1 }; s.goals[0].futureField = "keep"; localStorage.setItem("goal-tracker.v1", JSON.stringify(s)); });
-    await page.reload(); await page.waitForSelector("#app h1"); await openTab(page, "To-do"); await page.click("#fab"); await page.fill("#tn_text", "compat"); await page.click('.sheet .btns button:text-is("Add")');
+    await page.reload(); await page.waitForSelector("#app h1"); await openTab(page, "To-do"); await page.click("#fab"); await page.fill("#tn_text", "compat"); await page.click('.sheet .btns button:text-is("Add to-do")');
     const s = await page.evaluate(() => JSON.parse(localStorage.getItem("goal-tracker.v1")!)); expect(s.futureThing).toEqual({ a: 1 }); expect(s.goals[0].futureField).toBe("keep"); await ctx.close();
   });
   test("corrupt storage does not crash the app", async ({ browser }) => {

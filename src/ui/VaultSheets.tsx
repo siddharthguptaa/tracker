@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ask } from "./ask";
-import { writeWorkbook } from "./goalIo";
+import { writeWorkbook, readWorkbook } from "./goalIo";
 import { Sheet } from "./Sheet";
 import { useAppState, commit } from "../storage/store";
 import { getState } from "../domain/ctx";
-import { openSheet, setUi, toast } from "./uiStore";
+import { openSheet, setUi, toast, useUi } from "./uiStore";
 import { fmtDate, esc, uid } from "../domain/format";
 import { addDays, todayStr, isoOf } from "../domain/clock";
 import * as V from "../domain/vault";
-import { copyValue, copySecret } from "./vaultUi";
+import { copyValue, copySecret, openVault } from "./vaultUi";
 import { fput, fget, fdel, shrinkImage } from "./vaultFiles";
 import { play } from "./fx";
 
@@ -49,7 +49,7 @@ export function VaultDetail({ id }: { id: string }) {
   const uris = V.itemUris(it), reused = it.password ? getState().vault.items.filter((x: any) => !x.trashed && x.id !== it.id && x.password === it.password).length : 0, sc = it.password ? V.pwScore(it.password) : null;
   return (
     <Sheet label={it.title}>
-      <div className="row"><span className="cat">{t.i} {t.l}{V.folderName(it) ? " · " + V.folderName(it) : ""}</span><button className="x" aria-label={it.fav ? "Remove favourite" : "Favourite"} onClick={() => V.toggleFav(it)}>{it.fav ? "★" : "☆"}</button></div>
+      <div className="row"><span className="cat">{t.i} {t.l}{V.folderName(it) ? " · " + V.folderName(it) : ""}</span><button className="x" aria-label="Favourite" aria-pressed={!!it.fav} title={it.fav ? "Remove favourite" : "Add to favourites"} onClick={() => V.toggleFav(it)}>{it.fav ? "★" : "☆"}</button></div>
       <h1 style={{ marginTop: 2 }}>{it.title}</h1>
       {ex && ex <= addDays(todayStr(), 60) ? <div className="alert" style={{ cursor: "default" }}>⏳ <b>{ex < todayStr() ? "Expired" : "Expires soon"}</b> — {fmtDate(ex)}</div> : null}
       <div className="panel">
@@ -133,8 +133,9 @@ export function VaultEdit({ id, type }: { id: string | null; type?: string }) {
 }
 export function VaultPickType() {
   return (
-    <Sheet label="New vault item"><h1>Add to vault</h1><p className="sub">What are you saving?</p>
+    <Sheet label="New vault item"><h1>Add to your vault</h1><p className="sub">What are you saving?</p>
       {Object.entries(V.V_TYPES).map(([k, t]) => <button key={k} className="list-btn" onClick={() => openSheet("vedit", { new: k })}><span>{t.i} {t.l}<small>{t.d}</small></span>›</button>)}
+      <div className="btns" style={{ marginTop: 14 }}><button className="btn alt" onClick={() => setUi({ sheet: null })}>Cancel</button></div>
     </Sheet>
   );
 }
@@ -161,16 +162,37 @@ export function VaultGen() {
 }
 
 /* ------------------------------- health ------------------------------ */
+/** Vault health, in the classic app's order and wording. Sections with items open by default; tap an item to open it.
+ *  The breach check needs the internet and runs only when asked; its results stay while the app is open. */
 export function VaultHealth() {
-  useAppState(); const [pw, setPw] = useState<Record<string, number>>({}), [busy, setBusy] = useState(false), [info, setInfo] = useState("");
-  const au = V.vAudit(V.vLive(), pw);
-  const sections: [string, any[], string][] = [["🔁 Reused passwords", au.reused, "Use a different password for every site."], ["⚠️ Weak passwords", au.weak, "Replace with a generated one."], ["🌐 Insecure websites (http)", au.http, "Switch to https if the site supports it."], ["⏳ Expiring or expired", au.expiring, "Renew these soon."], ["📅 Not changed in a year", au.old, "Consider rotating."], ["🔓 No authenticator (2FA)", au.no2fa, "Turn on 2-step verification where offered."], ["🕳 Found in data breaches", au.exposed, "Change these passwords now."], ["❔ Logins without a password", au.nopw, ""]];
-  const total = au.reused.length + au.weak.length + au.expiring.length + au.exposed.length;
-  const check = async () => { setBusy(true); setInfo(""); const r = await V.checkExposed(); setPw(r.pwned); setBusy(false); setInfo(!r.checked ? "No passwords to check." : r.fails === r.checked ? "Couldn't reach the breach service — are you online?" : `Checked ${r.checked - r.fails} password${r.checked - r.fails === 1 ? "" : "s"}. Only the first 5 characters of a one-way hash left this device.`); };
+  useAppState();
+  const ui = useUi(), [busy, setBusy] = useState(false);
+  const live = V.vLive(), au = V.vAudit(live, ui.vpwn), logins = live.filter((i) => i.type === "login").length;
+  const sub = (i: any) => { const ex = V.vExpiry(i); return ex && ex <= addDays(todayStr(), 60) ? "Expires " + fmtDate(ex) : i.username || V.itemUris(i)[0] || ""; };
+  const item = (i: any) => <button key={i.id} className="list-btn" onClick={() => openVault(i.id)}><span>{V.V_TYPES[i.type].i} {i.title}<small>{sub(i)}</small></span>›</button>;
+  const sections: { k: string; title: string; hint: string; arr: any[]; alarm: boolean }[] = [
+    { k: "expiring", title: "Expiring within 60 days", hint: "Cards, passports, IDs and licences that are about to run out or already have.", arr: au.expiring, alarm: true },
+    { k: "reused", title: "Reused passwords", hint: "Use a different password for every account.", arr: au.reused, alarm: true },
+    { k: "weak", title: "Weak passwords", hint: "Short or easy-to-guess. Open the login and generate a stronger one.", arr: au.weak, alarm: true },
+    { k: "old", title: "Not changed in over a year", hint: "Consider refreshing important accounts like email and banking.", arr: au.old, alarm: true },
+    { k: "http", title: "Unsecured websites (http://)", hint: "These addresses don't use encryption in transit.", arr: au.http, alarm: true },
+    { k: "no2fa", title: "No authenticator code saved", hint: "Turn on two-step verification where the site offers it, then save the key in the login.", arr: au.no2fa, alarm: false },
+    { k: "nopw", title: "Logins without a password", hint: "Add one or delete the item.", arr: au.nopw, alarm: false },
+  ];
+  const check = async () => {
+    setBusy(true); toast("Checking… this can take a few seconds");
+    const r = await V.checkExposed(); setBusy(false);
+    if (r.fails && r.fails >= r.checked) { setUi({ vpwn: {}, vpwnAt: null }); toast("Couldn't reach the breach service — check your internet"); }
+    else { setUi({ vpwn: r.pwned, vpwnAt: Date.now() }); toast(r.fails ? "Checked, but some couldn't be reached" : "Check complete"); }
+  };
   return (
-    <Sheet label="Vault health"><h1>Vault health</h1><p className="sub">{total ? `${total} thing${total === 1 ? "" : "s"} to fix` : "Looking good 👍"}</p>
-      <div className="panel"><button className="btn" style={{ width: "100%" }} disabled={busy} onClick={check}>{busy ? "Checking…" : "🌐 Check for breached passwords (online)"}</button>{info ? <p className="note">{info}</p> : <p className="note">Needs internet. Uses the k-anonymity range service, so your passwords are never sent.</p>}</div>
-      {sections.filter(([, l]) => l.length).map(([t, l, hint]) => <details key={t} className="panel acc" open={t.startsWith("🔁") || t.startsWith("⚠️") || t.startsWith("🕳")}><summary>{t}<span className="accs">{l.length}</span></summary>{hint ? <p className="note">{hint}</p> : null}{l.map((i: any) => <button key={i.id} className="list-btn" onClick={() => openSheet("vdetail", i.id)}><span>{V.V_TYPES[i.type].i} {i.title}<small>{V.vSub(i)}</small></span>›</button>)}</details>)}
+    <Sheet label="Vault health"><h1>Vault health</h1><p className="sub">{logins} login{logins === 1 ? "" : "s"} checked on this device</p>
+      {sections.map((s) => <details key={s.k} className="panel acc" open={s.arr.length > 0}><summary>{s.title}<span className={"accs" + (s.alarm && s.arr.length ? " red" : "")}>{s.arr.length}</span></summary>
+        {s.arr.length ? s.arr.map(item) : <p className="note">All good ✓</p>}<p className="note">{s.hint}</p></details>)}
+      <details className="panel acc" open><summary>Found in data breaches<span className={"accs" + (ui.vpwnAt && au.exposed.length ? " red" : "")}>{ui.vpwnAt ? au.exposed.length : "not checked"}</span></summary>
+        {ui.vpwnAt ? (au.exposed.length ? au.exposed.map(item) : <p className="note">None of the checked passwords were found. ✓</p>) : null}
+        <p className="note">Optional. Needs internet. Only the first 5 characters of a one-way hash of each password are sent to the Have I Been Pwned service; your passwords never leave this device.</p>
+        <button className="btn alt" disabled={busy} onClick={check}>{busy ? "Checking…" : ui.vpwnAt ? "Check again" : "Check for breached passwords"}</button></details>
       <button className="btn alt" onClick={() => setUi({ sheet: null })}>Close</button></Sheet>
   );
 }
@@ -206,7 +228,7 @@ export function VaultSettings() {
   const st = useAppState(), [nf, setNf] = useState(""), fi = useRef<HTMLInputElement>(null), n = V.vLive().length, tr = V.vTrash().length, folders = st.vault.folders.slice().sort((a: any, b: any) => a.name.localeCompare(b.name));
   const download = (name: string, text: string, type: string) => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
   return (
-    <Sheet label="Vault settings"><h1>Folders &amp; data</h1>
+    <Sheet label="Vault settings"><h1>Vault settings</h1>
       {st.vaultOld ? <LegacyVault /> : null}
       <h2>Folders</h2>
       <div className="panel"><input type="text" placeholder="New folder, e.g. Banking, Work, Family" aria-label="New folder name" value={nf} onChange={(e) => setNf(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { const m = V.addFolder(nf); m ? toast(m) : setNf(""); } }} /><button className="btn small" style={{ marginTop: 8 }} onClick={() => { const m = V.addFolder(nf); m ? toast(m) : (setNf(""), toast("Folder added")); }}>Add folder</button></div>
@@ -215,9 +237,9 @@ export function VaultSettings() {
       <h2>Clipboard</h2><div className="panel"><label style={{ marginTop: 0 }}>Clear copied passwords after</label><select aria-label="Clear copied passwords after" value={st.settings.vaultClip == null ? 30 : st.settings.vaultClip} onChange={(e) => { st.settings.vaultClip = +e.target.value; commit(); }}>{[[15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"], [0, "Never"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
       <h2>Excel &amp; CSV</h2>
       <button className="list-btn" onClick={async () => { if (!n) return toast("Nothing to export yet"); if (!await ask("This file will contain your passwords and card details in plain text. Anyone who gets it can read them. Export anyway?", "Export")) return; writeWorkbook("vault-" + todayStr(), [{ name: "Vault", rows: [V.V_COLS, ...V.vRowsForExport()] }], [V.V_COLS, ...V.vRowsForExport()], () => toast(n + " items exported — delete the file when you're done")); }}><span>Export to Excel (.xlsx)<small>{n} item{n === 1 ? "" : "s"} · one sheet · includes logins, cards, identities and notes</small></span>›</button>
-      <button className="list-btn" onClick={async () => { if (!n) return toast("Nothing to export yet"); if (!await ask("This file will contain your passwords and card details in plain text. Anyone who gets it can read them. Export anyway?", "Export")) return; download("vault-" + todayStr() + ".csv", V.vCsvText(), "text/csv"); toast(n + " items exported — delete the file when you're done"); }}><span>Export to CSV<small>{n} item{n === 1 ? "" : "s"} · Bitwarden-compatible columns</small></span>›</button>
-      <input ref={fi} type="file" accept=".csv,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; const r = V.vImportRows(V.parseCSV(await f.text())); r.err ? toast(r.err) : toast(`Imported ${r.added} item${r.added === 1 ? "" : "s"}${r.skipped ? ` · skipped ${r.skipped} duplicate or empty` : ""}`); }} />
-      <button className="list-btn" onClick={() => fi.current?.click()}><span>Import from CSV<small>Bitwarden, Chrome, Edge, Firefox, LastPass, 1Password or this app's own export</small></span>›</button>
+      <button className="list-btn" onClick={async () => { if (!n) return toast("Nothing to export yet"); if (!await ask("This file will contain your passwords and card details in plain text. Anyone who gets it can read them. Export anyway?", "Export")) return; download("vault-" + todayStr() + ".csv", V.vCsvText(), "text/csv"); toast(n + " items exported — delete the file when you're done"); }}><span>Export to CSV<small>Bitwarden-compatible columns</small></span>›</button>
+      <input ref={fi} type="file" accept=".xlsx,.xls,.csv,text/csv" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; let rows: any[][]; try { rows = /\.csv$/i.test(f.name) ? V.parseCSV(await f.text()) : (await readWorkbook(f))[0].map((r) => r.map((c) => (c == null ? "" : String(c)))); } catch { return toast("Couldn't read that file"); } const r = V.vImportRows(rows); r.err ? toast(r.err) : toast(`Imported ${r.added} item${r.added === 1 ? "" : "s"}${r.skipped ? ` · skipped ${r.skipped} duplicate or empty` : ""}`); }} />
+      <button className="list-btn" onClick={() => fi.current?.click()}><span>Import from Excel or CSV<small>Bitwarden, Chrome, Edge, Firefox, LastPass, 1Password or this app's own export</small></span>›</button>
       <p className="note">Exported files are not encrypted. Delete them after use. Importing skips items that already exist. Excel needs internet once to load its writer; CSV always works offline.</p>
       <h2>Danger zone</h2>
       {tr ? <button className="list-btn" onClick={async () => { if (await ask(`Permanently delete ${tr} item(s)?`)) { V.emptyTrash(); toast("Trash emptied"); } }}><span>Empty trash<small>{tr} item{tr === 1 ? "" : "s"} will be deleted permanently</small></span>›</button> : null}

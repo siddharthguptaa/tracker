@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/legacy.css";
 import "./styles/fixes.css";
+import "./styles/polish.css";
 import { App } from "./App";
 import { initStore, setSaveErrorHandler } from "./storage/store";
 import { applyTheme } from "./ui/theme";

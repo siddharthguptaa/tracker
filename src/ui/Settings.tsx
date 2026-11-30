@@ -1,7 +1,7 @@
 import { useAppState, commit, snapState, restoreSnap } from "../storage/store";
 import { ask } from "./ask";
 import { Header } from "./Header";
-import { setUi, toast } from "./uiStore";
+import { toast } from "./uiStore";
 import { applyTheme, ACCENTS, isDarkNow } from "./theme";
 import { FocusBanner } from "./GoalBits";
 import { BUILD } from "./build";
@@ -13,7 +13,7 @@ import { fy } from "../domain/goals";
 import { undoTo } from "../domain/actions";
 import * as G from "../domain/goalOps";
 import { exportGoalsCsv, exportGoalsXlsx, pickGoalFile } from "./goalIo";
-import { checkForUpdate, QUICK_LINKS } from "./lifecycle";
+import { checkForUpdate, QUICK_LINKS, leaveSettings } from "./lifecycle";
 import { year } from "../domain/clock";
 
 const THEMES: [string, string][] = [["system", "Automatic"], ["light", "Light"], ["dark", "Dark"], ["comfort", "👁 Eye comfort"], ["night", "🌙 Night comfort"]];
@@ -50,7 +50,7 @@ export function Settings() {
   return (
     <>
       <Header nog />
-      <div className="backbar"><button onClick={() => setUi({ tab: "home" })}>‹ Back</button></div>
+      <div className="backbar"><button onClick={leaveSettings}>‹ Back</button></div>
       <h1>Settings</h1>
       <p className="sub">Your data lives on this device.</p>
       <FocusBanner />
@@ -80,9 +80,9 @@ export function Settings() {
         <input ref={fileRef} type="file" accept=".json,application/json" multiple hidden onChange={onPickBackup} /></div>
       <h2>Feedback &amp; motivation</h2>
       <div className="panel">
-        <label className="chkrow" style={{ marginTop: 0 }}><input type="checkbox" checked={s.fxHaptic !== false} onChange={(e) => set("fxHaptic", e.target.checked)} aria-label="Haptic feedback" /> Haptic feedback (vibration on taps, saves and deletes)</label>
+        <label className="chkrow" style={{ marginTop: 0 }}><input type="checkbox" checked={s.fxHaptic !== false} onChange={(e) => set("fxHaptic", e.target.checked)} /> Haptic feedback (vibration on taps, saves and deletes)</label>
         <label className="chkrow"><input type="checkbox" checked={s.fxSound !== false} onChange={(e) => set("fxSound", e.target.checked)} aria-label="Soft sounds" /> Soft sounds</label>
-        <label className="chkrow"><input type="checkbox" checked={s.motivate !== false} onChange={(e) => set("motivate", e.target.checked)} aria-label="Motivation card" /> Daily motivation card, streak and “today's 3” on Home</label>
+        <label className="chkrow"><input type="checkbox" checked={s.motivate !== false} onChange={(e) => set("motivate", e.target.checked)} /> Daily motivation card, streak and “today's 3” on Home</label>
         <p className="note">Vibration works on most Android phones; iPhones don't allow it for web apps, so sounds are the feedback there.</p>
       </div>
       <h2>Excel &amp; CSV</h2>
@@ -91,9 +91,9 @@ export function Settings() {
       <button className="list-btn" onClick={pickGoalFile}><span>Import from Excel or CSV<small>Update or add goals by name. You review the changes first.</small></span>›</button>
       <p className="note">To-do, Vault and Money each have their own Excel / CSV options in their settings (gear icon). Excel needs internet once to load its reader, then works offline.</p>
       <h2>Danger zone</h2>
-      <button className="list-btn" onClick={async () => { if (!await ask("Delete all goals? To-dos, vault and Money are kept. You can undo right after.", "Delete all")) return; const snap = snapState(); G.resetGoals(); toast("All goals deleted", { label: "Undo", fn: () => restoreSnap(snap) }); }}><span>Delete all goals<small>Starts the goals section from empty. To-dos, vault and Money are kept.</small></span>›</button>
+      <button className="list-btn" onClick={async () => { if (!await ask("Delete every goal, log and plan setting? Your to-dos, vault and Money data are kept. You can undo right after.", "Delete all")) return; const snap = snapState(); G.resetGoals(); toast("Goals cleared", { label: "Undo", fn: () => restoreSnap(snap) }); }}><span>Delete all goals<small>Starts the goals section from empty. To-dos, vault and Money are kept.</small></span>›</button>
       <h2>About</h2>
-      <button className="list-btn" onClick={async () => { toast("Checking…"); const r = await checkForUpdate(); if (r === "same") toast("You're on the latest version"); else if (r === "err") toast("Couldn't check — are you online?"); }}><span>Check for update<small>Version {BUILD}. Shows if a newer version is online and reloads into it.</small></span>›</button>
+      <button className="list-btn" onClick={async () => { toast("Checking…"); const r = await checkForUpdate(); if (r === "same") toast("You have the latest version (" + BUILD + ")"); else if (r === "err") toast("Couldn’t check — are you online?"); }}><span>Check for update<small>Version {BUILD}. Shows if a newer version is online and reloads into it.</small></span>›</button>
       <div className="panel"><div className="vrow"><span>Version</span><b>{BUILD}</b></div><p className="note">Same data as the classic Tracker on this device. Everything works offline.</p></div>
       <h2>Tip</h2>
       <p className="note">Install it like an app: on iPhone use Safari → Share → <b>Add to Home Screen</b>. On Android Chrome use ⋮ → <b>Install app</b>. It works offline after the first load.</p>

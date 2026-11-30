@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seeded, openTab } from "./helpers";
+import { seeded, openTab, SEED, BASE } from "./helpers";
 
 const accept = (page: any) => page.on("dialog", (d: any) => { throw new Error("browser dialog used: " + d.message()); });
 const yes = (page: any) => page.click(".askov .btn:not(.alt)");
@@ -59,7 +59,7 @@ test.describe("goal detail and editing", () => {
   });
   test("goal to-do is added from the goal and shows as open", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); await openTab(page, "Goals"); await addGoal(page, "QA todo goal", { total: "10", unit: "x" }); await openAcc(page);
-    await page.fill("#gt_text", "Compare plans"); await page.click("button:text-is('Add to-do')"); await expect(page.locator("details[data-acc=todo] .vrow", { hasText: "Compare plans" })).toHaveCount(1); await ctx.close();
+    await page.fill("#gt_text", "Compare plans"); await page.click("button:text-is('Add to-do')"); await expect(page.locator("details[data-acc=todo] .trw", { hasText: "Compare plans" })).toHaveCount(1); await ctx.close();
   });
 });
 
@@ -150,9 +150,13 @@ test.describe("navigation and launch", () => {
     await expect(page.locator("h1")).toHaveText("Goals"); await expect(page.locator(".subtabs button.on")).toHaveText("Timeline"); await ctx.close();
   });
   test("an old saved position is still remembered", async ({ browser }) => {
-    const { ctx, page } = await seeded(browser);
-    // Plant an old position on a page that stays open: reloading this page would save its own (Home) position on the way out.
-    await page.evaluate(() => localStorage.setItem("tracker.nav.v1", JSON.stringify({ t: Date.now() - 30 * 24 * 3600 * 1000, tab: "vault" })));
+    // Plant the old position before any page loads. Planting it on a page that is already open races that page's own
+    // save of its Home position, which can land after the plant and overwrite it.
+    const ctx = await browser.newContext({ baseURL: BASE, viewport: { width: 390, height: 844 } });
+    await ctx.addInitScript(SEED);
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("tracker.nav.v1")) localStorage.setItem("tracker.nav.v1", JSON.stringify({ t: Date.now() - 30 * 24 * 3600 * 1000, tab: "vault" })); } catch { /* storage blocked */ } });
+    const page = await ctx.newPage(); await page.goto("/"); await page.waitForSelector("#app h1");
+    await expect(page.locator("h1")).toHaveText("Vault");
     const p2 = await ctx.newPage(); await p2.goto("/"); await p2.waitForSelector("#app h1");
     await expect(p2.locator("h1")).toHaveText("Vault"); await ctx.close();
   });

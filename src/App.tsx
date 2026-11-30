@@ -17,7 +17,6 @@ import { NewGoalSheet } from "./ui/NewSheets";
 import { GoalEditSheet, HandoverSheet, ReviewSheet, ImportSheet } from "./ui/GoalSheets";
 import { NewTodoSheet, EditTodoSheet, MoveSheet, StatsSheet, TagsSheet, TemplatesSheet, TodoSettingsSheet, QuickAddSheet, notifyTodos } from "./ui/TodoSheets";
 import { checkReminders } from "./domain/todoOps";
-import { BackupSheet } from "./ui/BackupSheet";
 import { Header } from "./ui/Header";
 import { applyTheme } from "./ui/theme";
 import { tallyBooks } from "./storage/moneyStore";
@@ -54,7 +53,7 @@ export function App() {
       <ToastHost /><AskHost />
       {ui.sheet === "quick" ? <QuickAddSheet /> : null}
       {ui.sheet === "tdedit" ? <EditTodoSheet key={ui.sheetArg} id={ui.sheetArg} /> : ui.sheet === "tdmove" ? <MoveSheet ids={ui.sheetArg || []} /> : ui.sheet === "tdstats" ? <StatsSheet /> : ui.sheet === "tdtags" ? <TagsSheet /> : ui.sheet === "tdtpl" ? <TemplatesSheet arg={ui.sheetArg} /> : ui.sheet === "tdsettings" ? <TodoSettingsSheet /> : null}
-      {ui.sheet === "vdetail" ? <VaultDetail id={ui.sheetArg} /> : ui.sheet === "vedit" ? (ui.sheetArg && ui.sheetArg.new ? <VaultEdit key={"n" + ui.sheetArg.new} id={null} type={ui.sheetArg.new} /> : ui.sheetArg ? <VaultEdit key={ui.sheetArg} id={ui.sheetArg} /> : <VaultPickType />) : ui.sheet === "vgen" ? <VaultGen /> : ui.sheet === "vhealth" ? <VaultHealth /> : ui.sheet === "vemerg" ? <VaultEmerg /> : ui.sheet === "vsettings" ? <VaultSettings /> : ui.sheet === "chat" ? <ChatSheet /> : ui.sheet === "search" ? <SearchSheet /> : ui.sheet === "goalnew" ? <GoalEditSheet key={"g" + ui.plan + ui.cat} arg={null} /> : ui.sheet === "goaledit" ? <GoalEditSheet key={JSON.stringify(ui.sheetArg && (ui.sheetArg.id || ui.sheetArg.prefill?.id))} arg={ui.sheetArg} /> : ui.sheet === "handover" ? <HandoverSheet pid={ui.sheetArg} /> : ui.sheet === "review" ? <ReviewSheet y={+ui.sheetArg} /> : ui.sheet === "gimport" ? <ImportSheet /> : ui.sheet === "todonew" ? <NewTodoSheet key={"n" + (ui.sheetArg || "")} day={typeof ui.sheetArg === "string" ? ui.sheetArg : null} /> : ui.sheet === "backup" ? <BackupSheet /> : null}
+      {ui.sheet === "vdetail" ? <VaultDetail id={ui.sheetArg} /> : ui.sheet === "vedit" ? (ui.sheetArg && ui.sheetArg.new ? <VaultEdit key={"n" + ui.sheetArg.new} id={null} type={ui.sheetArg.new} /> : ui.sheetArg ? <VaultEdit key={ui.sheetArg} id={ui.sheetArg} /> : <VaultPickType />) : ui.sheet === "vgen" ? <VaultGen /> : ui.sheet === "vhealth" ? <VaultHealth /> : ui.sheet === "vemerg" ? <VaultEmerg /> : ui.sheet === "vsettings" ? <VaultSettings /> : ui.sheet === "chat" ? <ChatSheet /> : ui.sheet === "search" ? <SearchSheet /> : ui.sheet === "goalnew" ? <GoalEditSheet key={"g" + ui.plan + ui.cat} arg={null} /> : ui.sheet === "goaledit" ? <GoalEditSheet key={JSON.stringify(ui.sheetArg && (ui.sheetArg.id || ui.sheetArg.prefill?.id))} arg={ui.sheetArg} /> : ui.sheet === "handover" ? <HandoverSheet pid={ui.sheetArg} /> : ui.sheet === "review" ? <ReviewSheet y={+ui.sheetArg} /> : ui.sheet === "gimport" ? <ImportSheet /> : ui.sheet === "todonew" ? <NewTodoSheet key={"n" + (ui.sheetArg || "")} day={typeof ui.sheetArg === "string" ? ui.sheetArg : null} /> : null}
     </>
   );
 }

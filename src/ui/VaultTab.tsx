@@ -6,7 +6,7 @@ import { addDays, todayStr } from "../domain/clock";
 import { Header } from "./Header";
 import { openSheet, toast } from "./uiStore";
 import { V_TYPES, V_QUICK, V_FILTERS, vLive, vTrash, vAudit, vSearchParse, vMatchItem, vSub, vExpiry, folderById, folderName, itemUris, pwScore, vGetVal, restoreItem, purgeItem, emptyTrash } from "../domain/vault";
-import { copySecret } from "./vaultUi";
+import { copySecret, openVault } from "./vaultUi";
 import { LegacyVault } from "./VaultSheets";
 
 const fs = { q: "", type: "all", fold: "all", sort: "name" };   // remembered while the app is open
@@ -16,7 +16,7 @@ function VCard({ i }: { i: any }) {
   const expiring = !i.trashed && ex && ex <= addDays(todayStr(), 60);
   const quick = i.trashed ? [] : (V_QUICK[i.type] || []).filter(([k]) => (k === "totp" ? !!i.totp : !!vGetVal(i, k)));
   return (
-    <div className="card vcard" role="button" tabIndex={0} onClick={() => openSheet("vdetail", i.id)} onKeyDown={(e) => { if (e.key === "Enter") openSheet("vdetail", i.id); }}>
+    <div className="card vcard" role="button" tabIndex={0} onClick={() => openVault(i.id)} onKeyDown={(e) => { if (e.key === "Enter") openVault(i.id); }}>
       <div className="vic">{t.i}</div>
       <div className="vmain">
         <div className="row" style={{ gap: 6 }}><b className="vt">{i.fav ? <span className="st">★ </span> : null}{i.title}</b>
@@ -50,7 +50,7 @@ export function VaultTab() {
       <Header />
       <h1>Vault</h1><p className="sub">Logins, cards, IDs and notes · kept on this device</p>
       {state.vaultOld ? <LegacyVault /> : null}
-      <div className="vtools"><button className="chip" onClick={() => openSheet("vgen")}>🎲 Generator</button><button className="chip" onClick={() => openSheet("vhealth")}>🛡 Health{issues ? <> · <span className="red">{issues}</span></> : null}</button><button className="chip" onClick={() => openSheet("vemerg")}>🆘 Emergency</button><button className="chip" onClick={() => openSheet("vsettings")}>⚙ Folders &amp; data</button></div>
+      <div className="vtools"><button className="chip" onClick={() => openSheet("vgen")}>🎲 Generator</button><button className="chip" onClick={() => openSheet("vhealth")}>🛡 Health{issues ? <> · <span className="red">{issues}</span></> : null}</button><button className="chip" onClick={() => openSheet("vemerg")}>🆘 Emergency</button></div>
       <div className="searchrow"><input id="vq" type="search" placeholder="Search · try is:weak or no:2fa" value={fs.q} onChange={(e) => set({ q: e.target.value })} aria-label="Search your vault" autoComplete="off" /></div>
       <div className="chips">{V_FILTERS.map(([tok, l]) => <button key={tok} className={"chip" + (q.split(/\s+/).includes(tok) ? " on" : "")} onClick={() => { const w = q.split(/\s+/).filter(Boolean); set({ q: (w.includes(tok) ? w.filter((x) => x !== tok) : [...w, tok]).join(" ") }); }}>{l}</button>)}</div>
       <div className="chips">{tchips.map(([v, l, n]) => <button key={v} className={"chip" + (type === v ? " on" : "")} onClick={() => set({ type: v })}>{l} · {n}</button>)}</div>

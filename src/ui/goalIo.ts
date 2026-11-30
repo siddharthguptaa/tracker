@@ -14,7 +14,7 @@ export function loadXlsx(): Promise<any> {
 export function download(name: string, data: BlobPart, type: string) {
   const u = URL.createObjectURL(new Blob([data], { type })), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
 }
-export function exportGoalsCsv() { download(`goals-${todayStr()}.csv`, "﻿" + goalCsv(), "text/csv"); toast("CSV saved"); }
+export function exportGoalsCsv() { download(`goals-${todayStr()}.csv`, "﻿" + goalCsv(), "text/csv"); toast(`${goalExportRows().rows.length} goals exported`); }
 export async function exportGoalsXlsx() {
   try { const X = await loadXlsx(), { head, rows } = goalExportRows(), ws = X.utils.aoa_to_sheet([head, ...rows]), wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, "Goals"); X.writeFile(wb, `goals-${todayStr()}.xlsx`); toast("Excel file saved"); }
   catch { exportGoalsCsv(); toast("Excel reader needs internet once — saved as CSV instead"); }

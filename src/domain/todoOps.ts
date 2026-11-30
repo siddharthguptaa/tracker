@@ -69,16 +69,23 @@ export function bulkDelete(ids: string[]): Todo[] { const s = getState(), gone =
 export function clearDone(): Todo[] { const s = getState(), gone = s.todos.filter((t) => t.done); s.todos = s.todos.filter((t) => !t.done); commit(); return gone; }
 export function restoreTodos(list: Todo[]) { getState().todos.push(...list); commit(); }
 
-/* ---- manual order (the classic app drags; here ▲▼ swap order values, same stored `ord`) ---- */
+/* ---- manual order (the classic app drags; here the handle's arrow keys swap order values, same stored `ord`) ---- */
 export const ordOf = (t: any) => (t.ord != null ? t.ord : t.created || 0);
+/** Saves a new order for some of the to-dos (one group's open rows). They keep the `ord` values they already had,
+ *  handed out in the new order, so the rest of the list keeps its place. */
+export function setOrder(ids: string[]) {
+  const list = ids.map((x) => getState().todos.find((t) => t.id === x)).filter(Boolean) as any[];
+  const slots = list.map((t) => ordOf(t)).sort((a, b) => a - b);
+  list.forEach((t, k) => { t.ord = slots[k]; });
+  // equal values would make the new order invisible; make them strictly increasing
+  for (let k = 1; k < list.length; k++) if (list[k].ord <= list[k - 1].ord) list[k].ord = list[k - 1].ord + 1;
+  commit();
+}
+/** The arrow keys on a row's handle: swap one row with its neighbour inside its group. */
 export function moveInOrder(visibleIds: string[], id: string, dir: -1 | 1) {
   const i = visibleIds.indexOf(id), j = i + dir; if (i < 0 || j < 0 || j >= visibleIds.length) return;
   const ids = visibleIds.slice(); [ids[i], ids[j]] = [ids[j], ids[i]];
-  const list = ids.map((x) => getState().todos.find((t) => t.id === x)).filter(Boolean) as any[], slots = visibleIds.map((x) => ordOf(getState().todos.find((t) => t.id === x))).sort((a, b) => a - b);
-  list.forEach((t, k) => { t.ord = slots[k] + (slots[k] === ordOf(t) ? 0.0001 * (k + 1) * 0 : 0); });
-  // equal slots would make the swap invisible; make them strictly increasing
-  for (let k = 1; k < list.length; k++) if (list[k].ord <= list[k - 1].ord) list[k].ord = list[k - 1].ord + 1;
-  commit();
+  setOrder(ids);
 }
 
 /* ---- tags ---- */

@@ -10,12 +10,12 @@ import { vAudit } from "../domain/vault";
 import { Header } from "./Header";
 import { TodoRow } from "./TodoRow";
 import { RemindBanner } from "./TodoSheets";
-import { FocusBanner } from "./GoalBits";
-import { setUi } from "./uiStore";
+import { FocusBanner, openGoal } from "./GoalBits";
+import { setUi, openSheet } from "./uiStore";
 import { play } from "./fx";
 import { useEffect } from "react";
 import { toast } from "./uiStore";
-import { bkAgo } from "./backupUi";
+import { bkAgo, backupNow } from "./backupUi";
 
 const todoSort = (a: any, b: any) => { const x = (a.due || "9999") + (a.time || ""), y = (b.due || "9999") + (b.time || ""); return x < y ? -1 : x > y ? 1 : 0; };
 
@@ -88,7 +88,7 @@ export function Home() {
         <div className="stat" onClick={() => setUi({ tab: "money" })} style={{ cursor: "pointer" }}><b>{mo ? mAmt(mo.exp, mo.cur) : "–"}</b><span>Spent / month</span></div>
       </div>
       <div className="panel" style={{ marginTop: 12 }}><div className="row"><b>Today</b><button className="btn small alt" onClick={() => setUi({ tab: "todo" })}>All to-dos ›</button></div>
-        {due.length ? <>{due.slice(0, 5).map((t) => <TodoRow key={t.id} t={t} hideDelete />)}{due.length > 5 ? <p className="note">+{due.length - 5} more due</p> : null}</> : <p className="note">Nothing due today. 🎉</p>}
+        {due.length ? <>{due.slice(0, 5).map((t) => <TodoRow key={t.id} t={t} />)}{due.length > 5 ? <p className="note">+{due.length - 5} more due</p> : null}</> : <p className="note">Nothing due today. 🎉</p>}
       </div>
       <div className="dgrid">
         <div className="dcard" onClick={() => setUi({ tab: "goals" })}><h3>🎯 Goals {y} <span className="dm">Open ›</span></h3>
@@ -104,10 +104,10 @@ export function Home() {
         <div className="dcard" onClick={() => setUi({ tab: "vault" })}><h3>🔐 Vault <span className="dm">Open ›</span></h3>
           <div className="dk"><div><b>{live.filter((i) => i.type === "login").length}</b><small>Logins</small></div><div><b>{live.filter((i) => i.type === "card").length}</b><small>Cards</small></div><div><b>{live.filter((i) => i.type === "note" || i.type === "identity").length}</b><small>Notes &amp; IDs</small></div></div>
           <p className="note" style={{ margin: "8px 0 0" }}>{live.length ? (vIssues ? <>🛡 <span className="red">{au.reused.length} reused · {au.weak.length} weak</span> passwords to fix</> : "🛡 No weak or reused passwords 👍") : "Nothing saved yet. Tap to add your first item."}</p></div>
-        <div className="dcard" onClick={() => setUi({ sheet: "backup" })} style={oldBk ? { border: "1px solid var(--amber,#d98a00)" } : undefined}><h3>💾 Back up everything <span className="dm">1 tap</span></h3><p className="note" style={{ margin: 0 }}>Last backup: <b>{bkAgo()}</b>. Saves goals, to-dos, vault and Money as separate files.</p></div>
+        <div className="dcard" role="button" tabIndex={0} onClick={() => backupNow()} onKeyDown={(e) => { if (e.key === "Enter") backupNow(); }} style={oldBk ? { border: "1px solid var(--amber,#d98a00)" } : undefined}><h3>💾 Back up everything <span className="dm">1 tap</span></h3><p className="note" style={{ margin: 0 }}>Last backup: <b>{bkAgo()}</b>. Saves goals, to-dos, vault and Money as separate files.</p></div>
         {soon.length + ms.length ? <div className="dcard" style={{ cursor: "default" }}><h3>📅 Coming up <span className="dm">next 7–14 days</span></h3>
-          {soon.slice(0, 4).map((t) => <div key={t.id} className="vrow"><div style={{ minWidth: 0 }}><b>{t.text}</b><small>{fmtDate(t.due)}</small></div><span>☑</span></div>)}
-          {ms.slice(0, 3).map(({ g, m }) => <div key={m.id || m.title} className="vrow"><div style={{ minWidth: 0 }}><b>{m.title || m.name}</b><small>{g.name} · {fmtDate(m.date)}</small></div><span>🎯</span></div>)}</div> : null}
+          {soon.slice(0, 4).map((t) => <div key={t.id} className="vrow" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => openSheet("tdedit", t.id)} onKeyDown={(e) => { if (e.key === "Enter") openSheet("tdedit", t.id); }}><div style={{ minWidth: 0 }}><b>{t.text}</b><small>{fmtDate(t.due)}</small></div><span>☑</span></div>)}
+          {ms.slice(0, 3).map(({ g, m }) => <div key={m.id || m.title} className="vrow" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => openGoal(g.id)} onKeyDown={(e) => { if (e.key === "Enter") openGoal(g.id); }}><div style={{ minWidth: 0 }}><b>{m.title || m.name}</b><small>{g.name} · {fmtDate(m.date)}</small></div><span>🎯</span></div>)}</div> : null}
       </div>
     </>
   );

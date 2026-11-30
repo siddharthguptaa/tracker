@@ -1,0 +1,46 @@
+/* Polish pass: touch targets of at least 44px, visible keyboard focus, the ⠿ drag handle, and a header that
+   sits above each page title instead of overlapping it. Loaded last, so it wins over legacy.css and fixes.css. */
+:root { --tap: 44px; }
+
+/* Keyboard focus is always visible. A sheet takes focus itself when it opens, so it draws no ring of its own. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
+.sheet:focus { outline: none; }
+
+/* Header: one row of icon buttons above the page title. No absolute positioning, so nothing overlaps at any width. */
+.hbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: var(--tap); margin: 2px 0 0; }
+.hbar .themebtn { position: static !important; top: auto !important; right: auto !important; width: var(--tap) !important; height: var(--tap) !important; z-index: auto; }
+.hbar .themebtn svg { width: 22px; height: 22px; }
+#app h1, #app h1.hh { padding-right: 0; }
+
+/* Tap targets: every control a finger can hit is at least 44px across. */
+.ib { width: var(--tap); height: var(--tap); }
+.chip { min-height: var(--tap); display: inline-flex; align-items: center; }
+.seg button { min-height: var(--tap); }
+.btn.small { min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; }
+.x { min-width: var(--tap); min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.qc { width: var(--tap); height: var(--tap); }
+.sw, .sw.sm { width: var(--tap); height: var(--tap); }
+.chkrow { min-height: var(--tap); }
+.chkrow input { width: 22px; height: 22px; }
+.list-btn { min-height: var(--tap); }
+.subtabs button, .backbar button { min-height: var(--tap); }
+#app .subtabs button { min-width: var(--tap); }
+.backbar button { display: inline-flex; align-items: center; }
+.tbody { min-height: var(--tap); display: flex; flex-direction: column; justify-content: center; }
+.acc > summary { min-height: var(--tap); display: flex; align-items: center; }
+.hd { min-height: var(--tap); }
+.bwin { min-height: var(--tap); }
+
+/* The ✓ button keeps its 26px circle, but its hit area is the full 44px square. */
+.chk { position: relative; z-index: 0; width: var(--tap); height: var(--tap); margin: -9px; flex: none; border: 0; background: none; padding: 0; }
+.chk::before { content: ""; position: absolute; z-index: -1; left: 9px; top: 9px; width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--line); background: none; }
+.chk.sq::before { border-radius: 7px; }
+.chk.on::before { background: var(--green); border-color: var(--green); }
+.chk.on { color: #fff; }
+
+/* To-do rows in "My order": the ⠿ handle drags the row, and its up and down arrow keys move it one place. */
+.ord { flex: none; display: flex; align-items: center; align-self: center; }
+.grip { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 12px; color: var(--mute); font-size: 22px; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.grip:hover { background: var(--grey-soft); }
+.grip:active { cursor: grabbing; color: var(--ink); }
