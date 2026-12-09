@@ -2,6 +2,29 @@
 
 Newest first. Version numbers are YYYY.MM.DD.N: the release date, then the release number that day.
 
+## 2026.12.08.2 — 2026-12-08
+
+**Money**
+
+- Expense cards use the dark style only in dark mode. In light mode they match the other cards.
+
+**App**
+
+- Version is now 2026.12.08.2.
+
+## 2026.12.08.1 — 2026-12-08
+
+**Money**
+
+- Display options: 2 years and 3 years views, between 6 months and Yearly. The arrows move through these periods the same way as the others.
+
+**App**
+
+- Backup saves one file, tracker-backup-DATE.json, with Goals, To-dos, Vault and Money inside. On a phone that saved only the first of four files, everything is now in one file.
+- Restore reads the new file and the older four-file backups.
+- To-do reminders vibrate when they fire, and phone notifications for them vibrate too. Both follow the haptic feedback setting. Browsers allow vibration only after you have tapped the app in that visit, so a reminder that fires before your first tap stays silent.
+- Version is now 2026.12.08.1.
+
 ## 2026.11.30.1 — 2026-11-30
 
 **Money**

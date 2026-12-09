@@ -102,10 +102,10 @@ test.describe("search, theme, hide, backup", () => {
   test("hide amounts eye masks Money numbers on Home", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); await page.click(".eyeh"); await expect(page.locator(".dgrid")).toContainText("••••"); await page.click(".eyeh"); await ctx.close();
   });
-  test("backup downloads four files in the original format", async ({ browser }) => {
+  test("backup saves one file", async ({ browser }) => {
     const { ctx, page } = await seeded(browser); const names: string[] = []; page.on("download", (d) => names.push(d.suggestedFilename()));
     await page.click('.dcard:has-text("Back up everything")'); await page.waitForTimeout(2600);
-    expect(names.sort().map((n) => n.replace(/\d{4}-\d{2}-\d{2}/, "DATE"))).toEqual(["tracker-goals-DATE.json", "tracker-money-DATE.json", "tracker-todos-DATE.json", "tracker-vault-DATE.json"]); await ctx.close();
+    expect(names.map((n) => n.replace(/\d{4}-\d{2}-\d{2}/, "DATE"))).toEqual(["tracker-backup-DATE.json"]); await ctx.close();
   });
 });
 

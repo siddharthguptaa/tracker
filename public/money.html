@@ -543,15 +543,15 @@ main#view{scrollbar-width:thin}
 .recw.revealed .rsl{transform:translateX(-144px)}
 .recw.sel .rsl{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 /* expense card: dark style, fixed colours (decided 30 Nov 2026) */
-.recw.xp .rsl{background:#2a2622}
-.recw.xp.sel .rsl{background:color-mix(in srgb,#e0185f 22%,#2a2622)}
-.recw.xp .rec:active{background:rgba(239,230,210,.06)}
-.recw.xp .t1,.recw.xp .t3{color:#efe6d2}
-.recw.xp .t2{color:#a89f8d}
-.recw.xp .amt.exp{color:#e8967f}
-.recw.xp .swc{background:#3a342e;color:#efe6d2}
-.recw.xp .swd{background:#b3382c}
-.cardgrp>.recw.xp+.recw.xp{border-top-color:#3d3832}
+html[data-mode="dark"] .recw.xp .rsl{background:#2a2622}
+html[data-mode="dark"] .recw.xp.sel .rsl{background:color-mix(in srgb,#e0185f 22%,#2a2622)}
+html[data-mode="dark"] .recw.xp .rec:active{background:rgba(239,230,210,.06)}
+html[data-mode="dark"] .recw.xp .t1,.recw.xp .t3{color:#efe6d2}
+html[data-mode="dark"] .recw.xp .t2{color:#a89f8d}
+html[data-mode="dark"] .recw.xp .amt.exp{color:#e8967f}
+html[data-mode="dark"] .recw.xp .swc{background:#3a342e;color:#efe6d2}
+html[data-mode="dark"] .recw.xp .swd{background:#b3382c}
+html[data-mode="dark"] .cardgrp>.recw.xp+.recw.xp{border-top-color:#3d3832}
 .rck{flex:none;width:24px;height:24px;margin-left:14px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;color:var(--on-accent);font-size:14px;font-weight:800;line-height:1}
 .rck.on{background:var(--accent);border-color:var(--accent)}
 .rck+.rec{padding-left:10px}
@@ -1002,8 +1002,8 @@ var TABS=[['records','Records'],['analysis','Analysis'],['budgets','Budgets'],['
 var MONTH_TABS=['records','analysis','budgets'];
 
 
-/* ---------- view mode: day / week / month / 3 / 6 months / year ---------- */
-var VIEWS_MODES=[['day','Daily'],['week','Weekly'],['month','Monthly'],['3m','3 months'],['6m','6 months'],['year','Yearly']];
+/* ---------- view mode: day / week / month / 3 / 6 months / 2 / 3 years / year ---------- */
+var VIEWS_MODES=[['day','Daily'],['week','Weekly'],['month','Monthly'],['3m','3 months'],['6m','6 months'],['2y','2 years'],['3y','3 years'],['year','Yearly']];
 function viewMode(){var v=D.settings.view;return VIEWS_MODES.some(function(x){return x[0]===v;})?v:'month';}
 function isoOf(dt){return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());}
 function periodRange(){
@@ -1017,7 +1017,7 @@ function periodRange(){
     return {from:isoOf(s),to:isoOf(e),label:s.getDate()+(s.getMonth()!==e.getMonth()?' '+MONTHS[s.getMonth()]:'')+' – '+e.getDate()+' '+MONTHS[e.getMonth()]+' '+e.getFullYear()};
   }
   if(v==='year')return {from:y+'-01-01',to:y+'-12-31',label:String(y)};
-  var n=v==='month'?1:v==='3m'?3:6,start=new Date(y,m-(n-1),1),end=new Date(y,m+1,0);
+  var n={month:1,'3m':3,'6m':6,'2y':24,'3y':36}[v]||6,start=new Date(y,m-(n-1),1),end=new Date(y,m+1,0);
   var label=n===1?MONTHS_LONG[m]+' '+y:MONTHS[start.getMonth()]+(start.getFullYear()!==y?' '+start.getFullYear():'')+' – '+MONTHS[m]+' '+y;
   return {from:isoOf(start),to:isoOf(end),label:label};
 }
@@ -1027,7 +1027,7 @@ function shiftAnchor(sign){
   if(v==='day')d=new Date(a[0],a[1]-1,a[2]+sign);
   else if(v==='week')d=new Date(a[0],a[1]-1,a[2]+7*sign);
   else{
-    var step={month:1,'3m':3,'6m':6,year:12}[v],tm=a[1]-1+step*sign,dim=new Date(a[0],tm+1,0).getDate();
+    var step={month:1,'3m':3,'6m':6,'2y':24,'3y':36,year:12}[v],tm=a[1]-1+step*sign,dim=new Date(a[0],tm+1,0).getDate();
     d=new Date(a[0],tm,Math.min(a[2],dim));
   }
   S.anchor=isoOf(d);

@@ -1,7 +1,12 @@
 import { getState } from "../domain/ctx";
 let ac: AudioContext | null = null;
 const on = (k: "fxHaptic" | "fxSound") => getState().settings[k] !== false;
-export function vib(p: number | number[]) { if (!on("fxHaptic")) return; try { navigator.vibrate && navigator.vibrate(p); } catch { /* unsupported */ } }
+export function vib(p: number | number[]) {
+  if (!on("fxHaptic")) return;
+  // Browsers block vibration until the user has tapped the page; skip the call instead of logging a warning.
+  const ua = (navigator as any).userActivation; if (ua && !ua.hasBeenActive) return;
+  try { navigator.vibrate && navigator.vibrate(p); } catch { /* unsupported */ }
+}
 export function beep(f: number, d: number, v = 0.05) {
   if (!on("fxSound")) return;
   try {

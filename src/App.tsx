@@ -17,6 +17,7 @@ import { NewGoalSheet } from "./ui/NewSheets";
 import { GoalEditSheet, HandoverSheet, ReviewSheet, ImportSheet } from "./ui/GoalSheets";
 import { NewTodoSheet, EditTodoSheet, MoveSheet, StatsSheet, TagsSheet, TemplatesSheet, TodoSettingsSheet, QuickAddSheet, notifyTodos } from "./ui/TodoSheets";
 import { checkReminders } from "./domain/todoOps";
+import { vib } from "./ui/fx";
 import { Header } from "./ui/Header";
 import { applyTheme } from "./ui/theme";
 import { tallyBooks } from "./storage/moneyStore";
@@ -38,7 +39,7 @@ export function App() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, []);
   useEffect(() => {
-    const run = () => { const hit = checkReminders(); if (!hit.length) return; const ids = [...new Set([...getUi().alerts, ...hit.map((t) => t.id)])]; setUi({ alerts: ids }); toast("⏰ " + hit[0].text + (hit.length > 1 ? ` +${hit.length - 1} more` : "")); notifyTodos(hit); };
+    const run = () => { const hit = checkReminders(); if (!hit.length) return; const ids = [...new Set([...getUi().alerts, ...hit.map((t) => t.id)])]; setUi({ alerts: ids }); toast("⏰ " + hit[0].text + (hit.length > 1 ? ` +${hit.length - 1} more` : "")); notifyTodos(hit); vib([200, 120, 200]); };
     run(); const i = setInterval(run, 30000); document.addEventListener("visibilitychange", run); return () => { clearInterval(i); document.removeEventListener("visibilitychange", run); };
   }, []);
   const detail = ui.page && ui.page.kind === "detail" && state.goals.some((g) => g.id === ui.page!.id);

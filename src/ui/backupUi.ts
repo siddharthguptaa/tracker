@@ -1,7 +1,7 @@
 import { getState } from "../domain/ctx";
-import { DAY } from "../domain/clock";
+import { DAY, todayStr } from "../domain/clock";
 import { commit } from "../storage/store";
-import { buildBackups, parseBackups, describeBackups, applyRestore, undoRestore, type FileStore } from "../domain/backup";
+import { buildBackups, parseBackups, describeBackups, applyRestore, undoRestore, BK_APP, type FileStore } from "../domain/backup";
 import { toast } from "./uiStore";
 import { play } from "./fx";
 import { onBuild } from "./build";
@@ -22,18 +22,35 @@ function download(name: string, text: string) {
   const a = document.createElement("a"), u = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
 }
+/** One file with every backup inside it, so a phone that saves only the first of several downloads still keeps everything. */
+export function bundleBackups(out: { text: string }[], build: string, now = new Date()): string {
+  return JSON.stringify({ app: BK_APP, bundle: 1, created: now.toISOString(), build, files: out.map((o) => o.text) });
+}
+/** Unwraps bundle files into the individual backups. Any other text is passed through unchanged. */
+export function expandBackupBundles(texts: string[]): string[] {
+  const res: string[] = [];
+  for (const t of texts) {
+    let o: any = null;
+    try { o = JSON.parse(t); } catch { /* not JSON, keep as is */ }
+    if (o && o.app === BK_APP && o.bundle && Array.isArray(o.files)) res.push(...o.files.filter((x: unknown) => typeof x === "string"));
+    else res.push(t);
+  }
+  return res;
+}
+
 let busy = false;
 export async function backupNow(share = false, files?: FileStore) {
   if (busy) return; busy = true; toast("Preparing backup…");
   try {
     const out = await buildBackups(onBuild(), files);
+    const name = `tracker-backup-${todayStr()}.json`, text = bundleBackups(out, onBuild());
     const nav: any = navigator;
     if (share && nav.canShare && nav.share) {
-      const fl = out.map((o) => new File([o.text], o.name, { type: "application/json" }));
-      if (nav.canShare({ files: fl })) { try { await nav.share({ files: fl, title: "Tracker backup" }); markBackedUp(); play("ok"); toast("Backup shared"); busy = false; return; } catch (e: any) { if (e && e.name === "AbortError") { busy = false; return; } } }
+      const f = new File([text], name, { type: "application/json" });
+      if (nav.canShare({ files: [f] })) { try { await nav.share({ files: [f], title: "Tracker backup" }); markBackedUp(); play("ok"); toast("Backup shared"); busy = false; return; } catch (e: any) { if (e && e.name === "AbortError") { busy = false; return; } } }
     }
-    for (const o of out) { download(o.name, o.text); await new Promise((r) => setTimeout(r, 450)); }
-    markBackedUp(); toast(`Backed up ${out.length} files — saved to your Downloads`);
+    download(name, text);
+    markBackedUp(); toast("Backup saved to your Downloads");
   } catch { toast("Backup failed — try again"); }
   busy = false;
 }
@@ -41,7 +58,7 @@ export async function backupNow(share = false, files?: FileStore) {
 /** Returns after the user confirms (or cancels) the restore. */
 export async function restoreFiles(list: File[], confirm: (msg: string) => boolean | Promise<boolean>, files?: FileStore) {
   const texts: string[] = []; for (const f of list) { try { texts.push(await f.text()); } catch { /* unreadable */ } }
-  const mods = parseBackups(texts), found = Object.keys(mods);
+  const mods = parseBackups(expandBackupBundles(texts)), found = Object.keys(mods);
   if (!found.length) { toast("These files aren't Tracker backups"); return; }
   if (!(await confirm("Restore " + describeBackups(mods) + "? This replaces the current " + found.join(", ") + " data on this device. Undo stays available for a few seconds."))) return;
   const u = await applyRestore(mods, files);

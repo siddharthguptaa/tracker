@@ -75,7 +75,7 @@ export function Settings() {
       <Categories />
       <Plans />
       <h2>Backup &amp; restore</h2>
-      <div className="panel"><button className="btn" style={{ width: "100%" }} onClick={() => backupNow()}>💾 Back up everything now</button><p className="note">Last backup: <b>{bkAgo()}</b>. One tap saves four files to your phone: Goals, To-dos, Vault (with attachments) and Money (all books). Restore any of them separately, in any order.</p>
+      <div className="panel"><button className="btn" style={{ width: "100%" }} onClick={() => backupNow()}>💾 Back up everything now</button><p className="note">Last backup: <b>{bkAgo()}</b>. One tap saves one file to your phone: Goals, To-dos, Vault (with attachments) and Money (all books). Pick that file to restore everything in one step.</p>
         <div className="btns" style={{ marginTop: 6 }}><button className="btn alt small" onClick={() => backupNow(true)}>Share / save to Drive…</button><button className="btn alt small" onClick={() => fileRef.current?.click()}>Restore from files…</button></div>
         <input ref={fileRef} type="file" accept=".json,application/json" multiple hidden onChange={onPickBackup} /></div>
       <h2>Feedback &amp; motivation</h2>

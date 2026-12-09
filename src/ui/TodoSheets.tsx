@@ -202,7 +202,7 @@ export function RemindBanner() {
 export function notifyTodos(list: { text: string }[]) {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted" || !navigator.serviceWorker) return;
-    navigator.serviceWorker.ready.then((r) => r.showNotification(list.length > 1 ? `${list.length} to-do reminders` : "To-do reminder", { body: list.slice(0, 3).map((t) => t.text).join("\n"), tag: "tracker-todo" })).catch(() => {});
+    navigator.serviceWorker.ready.then((r) => r.showNotification(list.length > 1 ? `${list.length} to-do reminders` : "To-do reminder", { body: list.slice(0, 3).map((t) => t.text).join("\n"), tag: "tracker-todo", vibrate: getState().settings.fxHaptic !== false ? [200, 120, 200] : undefined })).catch(() => {});
   } catch { /* ignore */ }
 }
 
