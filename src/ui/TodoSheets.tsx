@@ -202,7 +202,9 @@ export function RemindBanner() {
 export function notifyTodos(list: { text: string }[]) {
   try {
     if (typeof Notification === "undefined" || Notification.permission !== "granted" || !navigator.serviceWorker) return;
-    navigator.serviceWorker.ready.then((r) => r.showNotification(list.length > 1 ? `${list.length} to-do reminders` : "To-do reminder", { body: list.slice(0, 3).map((t) => t.text).join("\n"), tag: "tracker-todo", vibrate: getState().settings.fxHaptic !== false ? [200, 120, 200] : undefined })).catch(() => {});
+    // `vibrate` is a real Notification option in browsers but is missing from TypeScript's DOM lib, so widen the type.
+    const opts: NotificationOptions & { vibrate?: number[] } = { body: list.slice(0, 3).map((t) => t.text).join("\n"), tag: "tracker-todo", vibrate: getState().settings.fxHaptic !== false ? [200, 120, 200] : undefined };
+    navigator.serviceWorker.ready.then((r) => r.showNotification(list.length > 1 ? `${list.length} to-do reminders` : "To-do reminder", opts)).catch(() => {});
   } catch { /* ignore */ }
 }
 

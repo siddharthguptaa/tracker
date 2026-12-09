@@ -2,6 +2,12 @@
 
 Newest first. Version numbers are YYYY.MM.DD.N: the release date, then the release number that day.
 
+## 2026.12.09.1 — 2026-12-09
+
+**Build**
+
+- Fixed the TypeScript build error on to-do reminder notifications (`vibrate` is now typed), so the build passes again.
+
 ## 2026.12.08.2 — 2026-12-08
 
 **Money**
